@@ -57,6 +57,8 @@ target_sources(
     widgets/OBSProjector.hpp
     widgets/OBSQTDisplay.cpp
     widgets/OBSQTDisplay.hpp
+    widgets/OBSSourceViewer.cpp
+    widgets/OBSSourceViewer.hpp
     widgets/StatusBarWidget.cpp
     widgets/StatusBarWidget.hpp
 )

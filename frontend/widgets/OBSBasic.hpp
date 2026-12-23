@@ -185,6 +185,8 @@ static inline void ClearProcessPriority()
 	} while (false)
 #endif
 
+class OBSSourceViewer;
+
 class OBSBasic : public OBSMainWindow {
 	Q_OBJECT
 	Q_PROPERTY(QIcon imageIcon READ GetImageIcon WRITE SetImageIcon DESIGNABLE true)
@@ -453,6 +455,8 @@ private:
 
 	QPointer<OBSDock> controlsDock;
 	QPointer<OBSDock> mixerDock;
+	QPointer<OBSDock> sourceViewerDock;
+	QPointer<OBSSourceViewer> sourceViewer;
 
 public:
 	void AddDockWidget(QDockWidget *dock, Qt::DockWidgetArea area, bool extraBrowser = false);
@@ -460,6 +464,8 @@ public:
 	bool IsDockObjectNameUsed(const QString &name);
 	void AddCustomDockWidget(QDockWidget *dock);
 	void setDockCornersVertical(bool vertical);
+	void UpdateSourceViewer();
+	void ToggleMenuBar();
 
 private slots:
 	void on_resetDocks_triggered(bool force = false);
@@ -958,7 +964,10 @@ private:
 
 	void updateMultiviewProjectorMenu();
 	void ClearProjectors();
+public:
 	OBSProjector *OpenProjector(obs_source_t *source, int monitor, ProjectorType type);
+
+private:
 
 	obs_data_array_t *SaveProjectors();
 	void LoadSavedProjectors(obs_data_array_t *savedProjectors);

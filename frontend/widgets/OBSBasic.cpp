@@ -23,6 +23,7 @@
 #include "ColorSelect.hpp"
 #include "OBSBasicControls.hpp"
 #include "OBSBasicStats.hpp"
+#include "OBSSourceViewer.hpp"
 #include "plugin-manager/PluginManager.hpp"
 
 #include <obs-module.h>
@@ -236,23 +237,39 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 	connect(ui->transitionDuration, &QSpinBox::valueChanged, this,
 		[this](int value) { SetTransitionDuration(value); });
 
-	/* Main window default layout */
+	/* Main window default layout: Ecamm-style separate floating docks */
+	setDockOptions(QMainWindow::DockOptions());
 	setDockCornersVertical(true);
 
-	/* Scenes and Sources dock on left
-	 * This specific arrangement can't be set up in Qt Designer */
+	sourceViewer = new OBSSourceViewer(this);
+	sourceViewerDock = new OBSDock(this);
+	sourceViewerDock->setObjectName(QStringLiteral("sourceViewerDock"));
+	sourceViewerDock->setWindowTitle(tr("Source Viewer"));
+	sourceViewerDock->setWidget(sourceViewer);
+
+	auto makeSeparateDock = [](QDockWidget *dock) {
+		dock->setAllowedAreas(Qt::NoDockWidgetArea);
+		dock->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable |
+				  QDockWidget::DockWidgetFloatable);
+	};
+
 	addDockWidget(Qt::LeftDockWidgetArea, ui->scenesDock);
-	splitDockWidget(ui->scenesDock, ui->sourcesDock, Qt::Vertical);
-	int sideDockWidth = std::min(width() * 30 / 100, 320);
-	resizeDocks({ui->scenesDock, ui->sourcesDock}, {sideDockWidth, sideDockWidth}, Qt::Horizontal);
+	addDockWidget(Qt::LeftDockWidgetArea, ui->sourcesDock);
 	addDockWidget(Qt::BottomDockWidgetArea, controlsDock);
+	addDockWidget(Qt::RightDockWidgetArea, sourceViewerDock);
+
+	makeSeparateDock(ui->scenesDock);
+	makeSeparateDock(ui->sourcesDock);
+	makeSeparateDock(ui->mixerDock);
+	makeSeparateDock(ui->transitionsDock);
+	makeSeparateDock(controlsDock);
+	makeSeparateDock(sourceViewerDock);
 
 	startingDockLayout = saveState();
 
 	statsDock = new OBSDock();
 	statsDock->setObjectName(QStringLiteral("statsDock"));
-	statsDock->setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable |
-			       QDockWidget::DockWidgetFloatable);
+	makeSeparateDock(statsDock);
 	statsDock->setWindowTitle(QTStr("Basic.Stats"));
 	addDockWidget(Qt::BottomDockWidgetArea, statsDock);
 	statsDock->setVisible(false);
@@ -418,8 +435,23 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 	SETUP_DOCK(ui->mixerDock);
 	SETUP_DOCK(ui->transitionsDock);
 	SETUP_DOCK(controlsDock);
+	SETUP_DOCK(sourceViewerDock);
 	SETUP_DOCK(statsDock);
 #undef SETUP_DOCK
+
+	/* Hide top Menu Bar by default (Ecamm-style clean canvas).
+	 * Toggle anytime via Alt+M or the preview right-click menu. */
+	bool showMenuBar = config_get_bool(App()->GetUserConfig(), "BasicWindow", "ShowMenuBar");
+	ui->menubar->setVisible(showMenuBar);
+
+	QAction *toggleMenuBarAction = new QAction(this);
+	toggleMenuBarAction->setShortcut(Qt::ALT | Qt::Key_M);
+	toggleMenuBarAction->setShortcutContext(Qt::ApplicationShortcut);
+	connect(toggleMenuBarAction, &QAction::triggered, this, &OBSBasic::ToggleMenuBar);
+	addAction(toggleMenuBarAction);
+
+	connect(ui->sources->selectionModel(), &QItemSelectionModel::selectionChanged, this,
+		[this]() { UpdateSourceViewer(); });
 
 	// Register shortcuts for Undo/Redo
 	ui->actionMainUndo->setShortcut(Qt::CTRL | Qt::Key_Z);
@@ -1002,7 +1034,10 @@ void OBSBasic::OBSInit()
 	bool sourceIconsVisible = config_get_bool(App()->GetUserConfig(), "BasicWindow", "ShowSourceIcons");
 	ui->toggleSourceIcons->setChecked(sourceIconsVisible);
 
-	bool contextVisible = config_get_bool(App()->GetUserConfig(), "BasicWindow", "ShowContextToolbars");
+	bool contextVisible = false;
+	if (config_has_user_value(App()->GetUserConfig(), "BasicWindow", "ShowContextToolbars")) {
+		contextVisible = config_get_bool(App()->GetUserConfig(), "BasicWindow", "ShowContextToolbars");
+	}
 	ui->toggleContextBar->setChecked(contextVisible);
 	ui->contextContainer->setVisible(contextVisible);
 	if (contextVisible) {
@@ -1139,9 +1174,12 @@ void OBSBasic::OBSInit()
 #endif
 
 	const char *dockStateStr = config_get_string(App()->GetUserConfig(), "BasicWindow", "DockState");
+	bool ecammLayoutInit = config_get_bool(App()->GetUserConfig(), "BasicWindow", "EcammLayoutInitialized");
 
-	if (!dockStateStr) {
+	if (!dockStateStr || !ecammLayoutInit) {
 		on_resetDocks_triggered(true);
+		config_set_bool(App()->GetUserConfig(), "BasicWindow", "EcammLayoutInitialized", true);
+		config_save_safe(App()->GetUserConfig(), "tmp", nullptr);
 	} else {
 		QByteArray dockState = QByteArray::fromBase64(QByteArray(dockStateStr));
 		if (!restoreState(dockState)) {

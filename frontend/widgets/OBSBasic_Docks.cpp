@@ -18,8 +18,10 @@
 ******************************************************************************/
 
 #include "OBSBasic.hpp"
+#include "OBSSourceViewer.hpp"
 
 #include <qt-wrappers.hpp>
+#include <QScreen>
 
 void setupDockAction(QDockWidget *dock)
 {
@@ -77,28 +79,77 @@ void OBSBasic::on_resetDocks_triggered(bool force)
 	restoreState(startingDockLayout);
 	ui->sideDocks->setChecked(true);
 
-	int cx = width();
-	int bottomDocksHeight = height();
+	auto floatSeparateDock = [](QDockWidget *dock, bool visible, const QRect &geom) {
+		if (!dock) {
+			return;
+		}
+		dock->setAllowedAreas(Qt::NoDockWidgetArea);
+		dock->setFloating(true);
+		dock->setVisible(visible);
+		if (visible && geom.isValid()) {
+			dock->setGeometry(geom);
+		}
+	};
 
-	bottomDocksHeight = bottomDocksHeight * 225 / 1000;
+	QScreen *scr = screen() ? screen() : QGuiApplication::primaryScreen();
+	QRect avail = scr ? scr->availableGeometry() : QRect(0, 0, 1440, 900);
 
-	ui->scenesDock->setVisible(true);
-	ui->sourcesDock->setVisible(true);
-	ui->mixerDock->setVisible(true);
-	ui->transitionsDock->setVisible(true);
-	controlsDock->setVisible(true);
-	statsDock->setVisible(false);
-	statsDock->setFloating(true);
+	const int margin = 12;
+	const int leftColW = std::clamp(avail.width() * 18 / 100, 220, 280);
+	const int rightColW = std::clamp(avail.width() * 22 / 100, 280, 360);
+	const int bottomRowH = std::clamp(avail.height() * 22 / 100, 170, 230);
 
-	QList<QDockWidget *> bottomDocks{ui->mixerDock, ui->transitionsDock, controlsDock};
+	const int viewerW = std::max(480, avail.width() - leftColW - rightColW - margin * 4);
+	const int viewerH = std::max(320, avail.height() - bottomRowH - margin * 3);
+	const int viewerX = avail.left() + leftColW + margin * 2;
+	const int viewerY = avail.top() + margin;
 
-	resizeDocks(bottomDocks, {bottomDocksHeight, bottomDocksHeight, bottomDocksHeight}, Qt::Vertical);
-	resizeDocks(bottomDocks, {cx * 45 / 100, cx * 14 / 100, cx * 16 / 100}, Qt::Horizontal);
+	setGeometry(viewerX, viewerY, viewerW, viewerH);
 
-	int sideDockWidth = std::min(width() * 30 / 100, 280);
-	resizeDocks({ui->scenesDock, ui->sourcesDock}, {sideDockWidth, sideDockWidth}, Qt::Horizontal);
+	const int leftX = avail.left() + margin;
+	const int leftHalfH = (viewerH - margin) / 2;
+	floatSeparateDock(ui->scenesDock, true, QRect(leftX, viewerY, leftColW, leftHalfH));
+	floatSeparateDock(ui->sourcesDock, true,
+			  QRect(leftX, viewerY + leftHalfH + margin, leftColW, viewerH - leftHalfH - margin));
+
+	const int rightX = viewerX + viewerW + margin;
+	const int rightTopH = viewerH * 52 / 100;
+	floatSeparateDock(sourceViewerDock, true, QRect(rightX, viewerY, rightColW, rightTopH));
+	floatSeparateDock(controlsDock, true,
+			  QRect(rightX, viewerY + rightTopH + margin, rightColW, viewerH - rightTopH - margin));
+
+	const int bottomY = viewerY + viewerH + margin;
+	const int mixerW = avail.width() * 55 / 100;
+	const int transW = avail.width() - mixerW - margin * 3;
+	floatSeparateDock(ui->mixerDock, true, QRect(leftX, bottomY, mixerW, bottomRowH));
+	floatSeparateDock(ui->transitionsDock, true, QRect(leftX + mixerW + margin, bottomY, transW, bottomRowH));
+
+	floatSeparateDock(statsDock, false, QRect());
 
 	activateWindow();
+}
+
+void OBSBasic::UpdateSourceViewer()
+{
+	if (!sourceViewer) {
+		return;
+	}
+
+	OBSSceneItem item = GetCurrentSceneItem();
+	if (item) {
+		obs_source_t *source = obs_sceneitem_get_source(item);
+		sourceViewer->SetSource(source);
+	} else {
+		sourceViewer->ClearSource();
+	}
+}
+
+void OBSBasic::ToggleMenuBar()
+{
+	bool next = !ui->menubar->isVisible();
+	ui->menubar->setVisible(next);
+	config_set_bool(App()->GetUserConfig(), "BasicWindow", "ShowMenuBar", next);
+	config_save_safe(App()->GetUserConfig(), "tmp", nullptr);
 }
 
 void OBSBasic::on_lockDocks_toggled(bool lock)
@@ -116,6 +167,9 @@ void OBSBasic::on_lockDocks_toggled(bool lock)
 	ui->mixerDock->setFeatures(mainFeatures);
 	ui->transitionsDock->setFeatures(mainFeatures);
 	controlsDock->setFeatures(mainFeatures);
+	if (sourceViewerDock) {
+		sourceViewerDock->setFeatures(features);
+	}
 	statsDock->setFeatures(features);
 
 	for (int i = extraDocks.size() - 1; i >= 0; i--) {
@@ -154,7 +208,9 @@ void OBSBasic::AddDockWidget(QDockWidget *dock, Qt::DockWidgetArea area, bool ex
 
 	setupDockAction(dock);
 	dock->setFeatures(features);
+	dock->setAllowedAreas(Qt::NoDockWidgetArea);
 	addDockWidget(area, dock);
+	dock->setFloating(true);
 
 #ifdef BROWSER_AVAILABLE
 	if (extraBrowser && extraBrowserMenuDocksSeparator.isNull()) {

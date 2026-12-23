@@ -1,8 +1,10 @@
 #pragma once
 
 #include <QDockWidget>
+#include <QPoint>
 
 class QCloseEvent;
+class QMouseEvent;
 class QShowEvent;
 class QString;
 
@@ -10,9 +12,20 @@ class OBSDock : public QDockWidget {
 	Q_OBJECT
 
 public:
-	inline OBSDock(QWidget *parent = nullptr) : QDockWidget(parent) {}
-	inline OBSDock(const QString &title, QWidget *parent = nullptr) : QDockWidget(title, parent) {}
+	OBSDock(QWidget *parent = nullptr);
+	OBSDock(const QString &title, QWidget *parent = nullptr);
 
-	virtual void closeEvent(QCloseEvent *event);
-	virtual void showEvent(QShowEvent *event);
+	virtual void closeEvent(QCloseEvent *event) override;
+	virtual void showEvent(QShowEvent *event) override;
+
+protected:
+	virtual void mousePressEvent(QMouseEvent *event) override;
+	virtual void mouseMoveEvent(QMouseEvent *event) override;
+	virtual void mouseReleaseEvent(QMouseEvent *event) override;
+
+private:
+	void InitFloatingDock();
+
+	bool dragging = false;
+	QPoint dragOffset;
 };

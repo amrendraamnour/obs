@@ -4,8 +4,67 @@
 
 #include <QCheckBox>
 #include <QMessageBox>
+#include <QMouseEvent>
+#include <QWindow>
 
 #include "moc_OBSDock.cpp"
+
+OBSDock::OBSDock(QWidget *parent) : QDockWidget(parent)
+{
+	InitFloatingDock();
+}
+
+OBSDock::OBSDock(const QString &title, QWidget *parent) : QDockWidget(title, parent)
+{
+	InitFloatingDock();
+}
+
+void OBSDock::InitFloatingDock()
+{
+	// Keep every dock as an independent floating panel that can be placed anywhere
+	// without snapping back into the main viewer window.
+	setAllowedAreas(Qt::NoDockWidgetArea);
+	setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable |
+		    QDockWidget::DockWidgetFloatable);
+	setProperty("ecammFloatingDock", true);
+}
+
+void OBSDock::mousePressEvent(QMouseEvent *event)
+{
+	if (event->button() == Qt::LeftButton && isFloating()) {
+		if (QWindow *win = windowHandle()) {
+			if (win->startSystemMove()) {
+				event->accept();
+				return;
+			}
+		}
+		dragging = true;
+		dragOffset = event->globalPosition().toPoint() - frameGeometry().topLeft();
+		event->accept();
+		return;
+	}
+	QDockWidget::mousePressEvent(event);
+}
+
+void OBSDock::mouseMoveEvent(QMouseEvent *event)
+{
+	if (dragging && (event->buttons() & Qt::LeftButton) && isFloating()) {
+		move(event->globalPosition().toPoint() - dragOffset);
+		event->accept();
+		return;
+	}
+	QDockWidget::mouseMoveEvent(event);
+}
+
+void OBSDock::mouseReleaseEvent(QMouseEvent *event)
+{
+	if (dragging && event->button() == Qt::LeftButton) {
+		dragging = false;
+		event->accept();
+		return;
+	}
+	QDockWidget::mouseReleaseEvent(event);
+}
 
 void OBSDock::closeEvent(QCloseEvent *event)
 {

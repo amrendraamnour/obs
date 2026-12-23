@@ -260,6 +260,13 @@ void OBSBasic::on_previewDisabledWidget_customContextMenuRequested()
 	previewProjectorMain->addAction(QTStr("Projector.Window"), this, &OBSBasic::OpenPreviewWindow);
 
 	popup.addMenu(previewProjectorMain);
+	popup.addSeparator();
+	QAction *menuBarAction = popup.addAction(tr("Show Menu Bar"), this, &OBSBasic::ToggleMenuBar);
+	menuBarAction->setCheckable(true);
+	menuBarAction->setChecked(ui->menubar->isVisible());
+	popup.addAction(ui->toggleContextBar);
+	popup.addMenu(ui->menuDocks);
+	popup.addAction(ui->action_Settings);
 	popup.exec(QCursor::pos());
 }
 
