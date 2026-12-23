@@ -9,6 +9,17 @@ OBSBasicControls::OBSBasicControls(OBSBasic *main) : QFrame(nullptr), ui(new Ui:
 	/* Create UI elements */
 	ui->setupUi(this);
 
+	SetupIconOnlyButtons();
+
+	bool horizontal = true;
+	if (config_has_user_value(App()->GetUserConfig(), "BasicWindow", "ControlsDockHorizontal")) {
+		horizontal = config_get_bool(App()->GetUserConfig(), "BasicWindow", "ControlsDockHorizontal");
+	}
+	SetHorizontal(horizontal);
+
+	setContextMenuPolicy(Qt::CustomContextMenu);
+	connect(this, &QWidget::customContextMenuRequested, this, &OBSBasicControls::OnContextMenuRequested);
+
 	streamButtonMenu.reset(new QMenu());
 	startStreamAction = streamButtonMenu->addAction(QTStr("Basic.Main.StartStreaming"));
 	stopStreamAction = streamButtonMenu->addAction(QTStr("Basic.Main.StopStreaming"));
@@ -100,18 +111,18 @@ OBSBasicControls::OBSBasicControls(OBSBasic *main) : QFrame(nullptr), ui(new Ui:
 void OBSBasicControls::StreamingPreparing()
 {
 	ui->streamButton->setEnabled(false);
-	ui->streamButton->setText(QTStr("Basic.Main.PreparingStream"));
+	ui->streamButton->setToolTip(QTStr("Basic.Main.PreparingStream"));
 }
 
 void OBSBasicControls::StreamingStarting(bool broadcastAutoStart)
 {
-	ui->streamButton->setText(QTStr("Basic.Main.Connecting"));
+	ui->streamButton->setToolTip(QTStr("Basic.Main.Connecting"));
 
 	if (!broadcastAutoStart) {
 		// well, we need to disable button while stream is not active
 		ui->broadcastButton->setEnabled(false);
 
-		ui->broadcastButton->setText(QTStr("Basic.Main.StartBroadcast"));
+		ui->broadcastButton->setToolTip(QTStr("Basic.Main.StartBroadcast"));
 
 		ui->broadcastButton->setProperty("broadcastState", "ready");
 		ui->broadcastButton->style()->unpolish(ui->broadcastButton);
@@ -123,7 +134,8 @@ void OBSBasicControls::StreamingStarted(bool withDelay)
 {
 	ui->streamButton->setEnabled(true);
 	setClasses(ui->streamButton, "state-active");
-	ui->streamButton->setText(QTStr("Basic.Main.StopStreaming"));
+	ui->streamButton->setIcon(QIcon(":/res/images/streaming-active.svg"));
+	ui->streamButton->setToolTip(QTStr("Basic.Main.StopStreaming"));
 
 	if (withDelay) {
 		ui->streamButton->setMenu(streamButtonMenu.get());
@@ -134,14 +146,15 @@ void OBSBasicControls::StreamingStarted(bool withDelay)
 
 void OBSBasicControls::StreamingStopping()
 {
-	ui->streamButton->setText(QTStr("Basic.Main.StoppingStreaming"));
+	ui->streamButton->setToolTip(QTStr("Basic.Main.StoppingStreaming"));
 }
 
 void OBSBasicControls::StreamingStopped(bool withDelay)
 {
 	ui->streamButton->setEnabled(true);
 	setClasses(ui->streamButton, "");
-	ui->streamButton->setText(QTStr("Basic.Main.StartStreaming"));
+	ui->streamButton->setIcon(QIcon(":/res/images/streaming-inactive.svg"));
+	ui->streamButton->setToolTip(QTStr("Basic.Main.StartStreaming"));
 
 	if (withDelay) {
 		if (!ui->streamButton->menu()) {
@@ -167,7 +180,7 @@ void OBSBasicControls::BroadcastStreamActive()
 
 void OBSBasicControls::BroadcastStreamStarted(bool autoStop)
 {
-	ui->broadcastButton->setText(QTStr(autoStop ? "Basic.Main.AutoStopEnabled" : "Basic.Main.StopBroadcast"));
+	ui->broadcastButton->setToolTip(QTStr(autoStop ? "Basic.Main.AutoStopEnabled" : "Basic.Main.StopBroadcast"));
 	if (autoStop) {
 		ui->broadcastButton->setEnabled(false);
 	}
@@ -180,7 +193,8 @@ void OBSBasicControls::BroadcastStreamStarted(bool autoStop)
 void OBSBasicControls::RecordingStarted(bool pausable)
 {
 	setClasses(ui->recordButton, "state-active");
-	ui->recordButton->setText(QTStr("Basic.Main.StopRecording"));
+	ui->recordButton->setIcon(QIcon(":/res/images/recording-active.svg"));
+	ui->recordButton->setToolTip(QTStr("Basic.Main.StopRecording"));
 
 	if (pausable) {
 		ui->pauseRecordButton->setVisible(pausable);
@@ -193,6 +207,7 @@ void OBSBasicControls::RecordingPaused()
 	QString text = QTStr("Basic.Main.UnpauseRecording");
 
 	setClasses(ui->pauseRecordButton, "icon-media-pause state-active");
+	ui->pauseRecordButton->setIcon(QIcon(":/res/images/recording-pause.svg"));
 	ui->pauseRecordButton->setAccessibleName(text);
 	ui->pauseRecordButton->setToolTip(text);
 
@@ -204,6 +219,7 @@ void OBSBasicControls::RecordingUnpaused()
 	QString text = QTStr("Basic.Main.PauseRecording");
 
 	setClasses(ui->pauseRecordButton, "icon-media-pause");
+	ui->pauseRecordButton->setIcon(QIcon(":/res/images/recording-pause-inactive.svg"));
 	ui->pauseRecordButton->setAccessibleName(text);
 	ui->pauseRecordButton->setToolTip(text);
 
@@ -212,13 +228,14 @@ void OBSBasicControls::RecordingUnpaused()
 
 void OBSBasicControls::RecordingStopping()
 {
-	ui->recordButton->setText(QTStr("Basic.Main.StoppingRecording"));
+	ui->recordButton->setToolTip(QTStr("Basic.Main.StoppingRecording"));
 }
 
 void OBSBasicControls::RecordingStopped()
 {
 	setClasses(ui->recordButton, "");
-	ui->recordButton->setText(QTStr("Basic.Main.StartRecording"));
+	ui->recordButton->setIcon(QIcon(":/res/images/recording-inactive.svg"));
+	ui->recordButton->setToolTip(QTStr("Basic.Main.StartRecording"));
 
 	ui->pauseRecordButton->setVisible(false);
 }
@@ -226,20 +243,20 @@ void OBSBasicControls::RecordingStopped()
 void OBSBasicControls::ReplayBufferStarted()
 {
 	setClasses(ui->replayBufferButton, "state-active");
-	ui->replayBufferButton->setText(QTStr("Basic.Main.StopReplayBuffer"));
+	ui->replayBufferButton->setToolTip(QTStr("Basic.Main.StopReplayBuffer"));
 
 	ui->saveReplayButton->setVisible(true);
 }
 
 void OBSBasicControls::ReplayBufferStopping()
 {
-	ui->replayBufferButton->setText(QTStr("Basic.Main.StoppingReplayBuffer"));
+	ui->replayBufferButton->setToolTip(QTStr("Basic.Main.StoppingReplayBuffer"));
 }
 
 void OBSBasicControls::ReplayBufferStopped()
 {
 	setClasses(ui->replayBufferButton, "");
-	ui->replayBufferButton->setText(QTStr("Basic.Main.StartReplayBuffer"));
+	ui->replayBufferButton->setToolTip(QTStr("Basic.Main.StartReplayBuffer"));
 
 	ui->saveReplayButton->setVisible(false);
 }
@@ -247,13 +264,13 @@ void OBSBasicControls::ReplayBufferStopped()
 void OBSBasicControls::VirtualCamStarted()
 {
 	setClasses(ui->virtualCamButton, "state-active");
-	ui->virtualCamButton->setText(QTStr("Basic.Main.StopVirtualCam"));
+	ui->virtualCamButton->setToolTip(QTStr("Basic.Main.StopVirtualCam"));
 }
 
 void OBSBasicControls::VirtualCamStopped()
 {
 	setClasses(ui->virtualCamButton, "");
-	ui->virtualCamButton->setText(QTStr("Basic.Main.StartVirtualCam"));
+	ui->virtualCamButton->setToolTip(QTStr("Basic.Main.StartVirtualCam"));
 }
 
 void OBSBasicControls::UpdateStudioModeState(bool enabled)
@@ -266,7 +283,7 @@ void OBSBasicControls::EnableBroadcastFlow(bool enabled)
 	ui->broadcastButton->setVisible(enabled);
 	ui->broadcastButton->setEnabled(enabled);
 
-	ui->broadcastButton->setText(QTStr("Basic.Main.SetupBroadcast"));
+	ui->broadcastButton->setToolTip(QTStr("Basic.Main.SetupBroadcast"));
 
 	ui->broadcastButton->setProperty("broadcastState", "idle");
 	ui->broadcastButton->style()->unpolish(ui->broadcastButton);
@@ -282,4 +299,81 @@ void OBSBasicControls::EnableVirtualCamButtons()
 {
 	ui->virtualCamButton->setVisible(true);
 	ui->virtualCamConfigButton->setVisible(true);
+}
+
+void OBSBasicControls::SetupIconOnlyButtons()
+{
+	const QSize btnSize(40, 40);
+	const QSize iconSize(22, 22);
+
+	auto configBtn = [&](QPushButton *btn, const QIcon &icon, const QString &tip) {
+		btn->setText(QString());
+		btn->setIcon(icon);
+		btn->setIconSize(iconSize);
+		btn->setMinimumSize(btnSize);
+		btn->setMaximumSize(btnSize);
+		btn->setFixedSize(btnSize);
+		btn->setToolTip(tip);
+		btn->setAccessibleName(tip);
+		ui->buttonsVLayout->addWidget(btn);
+	};
+
+	/* Clear nested sub-layouts so all buttons sit uniformly on one axis */
+	while (QLayoutItem *item = ui->buttonsVLayout->takeAt(0)) {
+		if (QLayout *sub = item->layout()) {
+			while (sub->takeAt(0)) {
+			}
+		}
+		delete item;
+	}
+
+	ui->buttonsVLayout->setSpacing(6);
+	ui->buttonsVLayout->setContentsMargins(6, 6, 6, 6);
+	ui->buttonsVLayout->setAlignment(Qt::AlignCenter);
+
+	configBtn(ui->streamButton, QIcon(":/res/images/streaming-inactive.svg"), QTStr("Basic.Main.StartStreaming"));
+	configBtn(ui->broadcastButton, QIcon(":/settings/images/settings/stream.svg"),
+		  QTStr("Basic.Main.StartBroadcast"));
+	configBtn(ui->recordButton, QIcon(":/res/images/recording-inactive.svg"), QTStr("Basic.Main.StartRecording"));
+	configBtn(ui->pauseRecordButton, QIcon(":/res/images/recording-pause-inactive.svg"),
+		  QTStr("Basic.Main.PauseRecording"));
+	configBtn(ui->replayBufferButton, QIcon(":/settings/images/settings/output.svg"),
+		  QTStr("Basic.Main.StartReplayBuffer"));
+	configBtn(ui->saveReplayButton, style()->standardIcon(QStyle::SP_DialogSaveButton),
+		  QTStr("Basic.Main.SaveReplayBuffer"));
+	configBtn(ui->virtualCamButton, QIcon(":/res/images/sources/camera.svg"), QTStr("Basic.Main.StartVirtualCam"));
+	configBtn(ui->virtualCamConfigButton, QIcon(":/settings/images/settings/advanced.svg"),
+		  QTStr("Basic.Main.VirtualCamConfig"));
+	configBtn(ui->modeSwitch, QIcon(":/settings/images/settings/video.svg"), QTStr("Basic.Main.StudioMode"));
+	configBtn(ui->settingsButton, QIcon(":/settings/images/settings/general.svg"), QTStr("Settings"));
+}
+
+void OBSBasicControls::SetHorizontal(bool horizontal)
+{
+	isHorizontal = horizontal;
+	ui->buttonsVLayout->setDirection(horizontal ? QBoxLayout::LeftToRight : QBoxLayout::TopToBottom);
+	config_set_bool(App()->GetUserConfig(), "BasicWindow", "ControlsDockHorizontal", horizontal);
+	config_save_safe(App()->GetUserConfig(), "tmp", nullptr);
+
+	if (QWidget *p = parentWidget()) {
+		p->adjustSize();
+	} else {
+		adjustSize();
+	}
+}
+
+void OBSBasicControls::OnContextMenuRequested(const QPoint &pos)
+{
+	QMenu menu(this);
+	QAction *xAct = menu.addAction(tr("Align Horizontal (X-Axis)"));
+	xAct->setCheckable(true);
+	xAct->setChecked(isHorizontal);
+	connect(xAct, &QAction::triggered, this, [this]() { SetHorizontal(true); });
+
+	QAction *yAct = menu.addAction(tr("Align Vertical (Y-Axis)"));
+	yAct->setCheckable(true);
+	yAct->setChecked(!isHorizontal);
+	connect(yAct, &QAction::triggered, this, [this]() { SetHorizontal(false); });
+
+	menu.exec(mapToGlobal(pos));
 }

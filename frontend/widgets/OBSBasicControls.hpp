@@ -53,6 +53,16 @@ public:
 	OBSBasicControls(OBSBasic *main);
 	inline ~OBSBasicControls() {}
 
+	void SetHorizontal(bool horizontal);
+	bool IsHorizontal() const { return isHorizontal; }
+
+private slots:
+	void OnContextMenuRequested(const QPoint &pos);
+
+private:
+	void SetupIconOnlyButtons();
+	bool isHorizontal = true;
+
 signals:
 	void StreamButtonClicked();
 	void BroadcastButtonClicked();
