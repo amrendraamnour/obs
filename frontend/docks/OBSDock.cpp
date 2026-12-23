@@ -31,6 +31,7 @@ void OBSDock::InitFloatingDock()
 	setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable |
 		    QDockWidget::DockWidgetFloatable);
 	setProperty("ecammFloatingDock", true);
+	setStyleSheet(QStringLiteral("OBSDock { border: none; }"));
 
 	UpdateGlassAppearance();
 	connect(App(), &OBSApp::StyleChanged, this, &OBSDock::UpdateGlassAppearance);
@@ -66,9 +67,8 @@ void OBSDock::UpdateGlassAppearance()
 	}
 
 	const bool isBrowserDock = inherits("BrowserDock");
-	const int margin = (floating && isBrowserDock) ? 6 : 0;
-	setContentsMargins(margin, margin, margin, margin);
-	if (widget() && !isBrowserDock) {
+	setContentsMargins(0, 0, 0, 0);
+	if (widget()) {
 		widget()->setContentsMargins(0, 0, 0, 0);
 	}
 
