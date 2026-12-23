@@ -19,6 +19,11 @@ jobs:
 
       - name: Configure OBS Studio (x64)
         shell: pwsh
+        env:
+          YOUTUBE_CLIENTID: ${{ secrets.YOUTUBE_CLIENTID }}
+          YOUTUBE_CLIENTID_HASH: "0"
+          YOUTUBE_SECRET: ${{ secrets.YOUTUBE_SECRET }}
+          YOUTUBE_SECRET_HASH: "0"
         run: |
           cmake --preset windows-x64 -G "Visual Studio 17 2022" -A x64 -T v143 -DCMAKE_COMPILE_WARNING_AS_ERROR=OFF
 
