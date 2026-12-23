@@ -33,6 +33,7 @@
 #endif
 #include <dialogs/NameDialog.hpp>
 #include <dialogs/OBSAbout.hpp>
+#include <dialogs/OBSThemeCustomizer.hpp>
 #include <dialogs/OBSBasicAdvAudio.hpp>
 #include <dialogs/OBSBasicFilters.hpp>
 #include <dialogs/OBSBasicInteraction.hpp>
@@ -1122,6 +1123,12 @@ void OBSBasic::OBSInit()
 	if (!isWayland && (alwaysOnTop || opt_always_on_top)) {
 		SetAlwaysOnTop(this, true);
 		ui->actionAlwaysOnTop->setChecked(true);
+		const QList<QDockWidget *> docks = findChildren<QDockWidget *>();
+		for (QDockWidget *d : docks) {
+			if (d && d->isFloating()) {
+				SetAlwaysOnTop(d, true);
+			}
+		}
 	} else if (isWayland) {
 		if (opt_always_on_top) {
 			blog(LOG_INFO, "Always On Top not available on Wayland, ignoring.");
@@ -1206,6 +1213,9 @@ void OBSBasic::OBSInit()
 	bool sideDocks = config_get_bool(App()->GetUserConfig(), "BasicWindow", "SideDocks");
 	ui->sideDocks->setChecked(sideDocks);
 	setDockCornersVertical(sideDocks);
+
+	/* Apply custom Ecamm theme overrides if enabled */
+	ApplyEcammTheme();
 
 	SystemTray(true);
 

@@ -466,6 +466,8 @@ public:
 	void setDockCornersVertical(bool vertical);
 	void UpdateSourceViewer();
 	void ToggleMenuBar();
+	void ApplyEcammTheme();
+	void OpenThemeCustomizer();
 
 private slots:
 	void on_resetDocks_triggered(bool force = false);

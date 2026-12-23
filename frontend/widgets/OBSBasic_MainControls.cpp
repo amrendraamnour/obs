@@ -512,9 +512,20 @@ void OBSBasic::on_actionAlwaysOnTop_triggered()
 void OBSBasic::ToggleAlwaysOnTop()
 {
 	bool isAlwaysOnTop = IsAlwaysOnTop(this);
+	bool next = !isAlwaysOnTop;
 
-	ui->actionAlwaysOnTop->setChecked(!isAlwaysOnTop);
-	SetAlwaysOnTop(this, !isAlwaysOnTop);
+	ui->actionAlwaysOnTop->setChecked(next);
+	SetAlwaysOnTop(this, next);
+
+	const QList<QDockWidget *> docks = findChildren<QDockWidget *>();
+	for (QDockWidget *d : docks) {
+		if (d && d->isFloating()) {
+			SetAlwaysOnTop(d, next);
+			if (d->isVisible()) {
+				d->show();
+			}
+		}
+	}
 
 	show();
 }

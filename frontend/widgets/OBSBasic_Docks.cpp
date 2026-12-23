@@ -20,6 +20,7 @@
 #include "OBSBasic.hpp"
 #include "OBSSourceViewer.hpp"
 
+#include <dialogs/OBSThemeCustomizer.hpp>
 #include <qt-wrappers.hpp>
 #include <QScreen>
 
@@ -150,6 +151,63 @@ void OBSBasic::ToggleMenuBar()
 	ui->menubar->setVisible(next);
 	config_set_bool(App()->GetUserConfig(), "BasicWindow", "ShowMenuBar", next);
 	config_save_safe(App()->GetUserConfig(), "tmp", nullptr);
+}
+
+void OBSBasic::ApplyEcammTheme()
+{
+	EcammThemeSettings s = EcammThemeSettings::Load();
+
+	double winOpacity = s.enabled ? (double(s.opacity) / 100.0) : 1.0;
+	setWindowOpacity(winOpacity);
+	const QList<QDockWidget *> docks = findChildren<QDockWidget *>();
+	for (QDockWidget *d : docks) {
+		if (d) {
+			d->setWindowOpacity(winOpacity);
+		}
+	}
+
+	if (!s.enabled) {
+		setStyleSheet(QString());
+		for (QDockWidget *d : docks) {
+			if (d) {
+				d->setStyleSheet(QString());
+			}
+		}
+		return;
+	}
+
+	const QString bg = s.bgColor.name(QColor::HexRgb);
+	const QString hl = s.highlightColor.name(QColor::HexRgb);
+	const QString active = s.activeColor.name(QColor::HexRgb);
+	const QString inactive = s.inactiveColor.name(QColor::HexRgb);
+	const int r = s.cornerRadius;
+
+	QString qss = QString(
+			      "QMainWindow, QDockWidget, QDockWidget > QWidget { background-color: %1; }"
+			      "QDockWidget { border: 1px solid %4; border-radius: %5px; }"
+			      "QDockWidget::title { background-color: %4; border-top-left-radius: %5px; border-top-right-radius: %5px; padding: 5px 8px; }"
+			      "QPushButton { background-color: %4; border-radius: %5px; padding: 4px 10px; }"
+			      "QPushButton:hover { background-color: %2; }"
+			      "QPushButton:checked, QPushButton:pressed { background-color: %3; }"
+			      "QListWidget, QTreeView { background-color: %1; border: 1px solid %4; border-radius: %5px; }"
+			      "QListWidget::item:selected, QTreeView::item:selected { background-color: %2; }"
+			      "QListWidget::item:hover, QTreeView::item:hover { background-color: %4; }"
+			      "#sourceViewerHeader { background-color: %4; border-bottom: 1px solid %3; }")
+			      .arg(bg, hl, active, inactive)
+			      .arg(r);
+
+	setStyleSheet(qss);
+	for (QDockWidget *d : docks) {
+		if (d) {
+			d->setStyleSheet(qss);
+		}
+	}
+}
+
+void OBSBasic::OpenThemeCustomizer()
+{
+	OBSThemeCustomizer dlg(this);
+	dlg.exec();
 }
 
 void OBSBasic::on_lockDocks_toggled(bool lock)

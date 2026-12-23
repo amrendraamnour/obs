@@ -29,17 +29,70 @@ void OBSDock::InitFloatingDock()
 	setProperty("ecammFloatingDock", true);
 }
 
-void OBSDock::mousePressEvent(QMouseEvent *event)
+bool OBSDock::StartDockDrag(const QPoint &globalPos)
 {
-	if (event->button() == Qt::LeftButton && isFloating()) {
-		if (QWindow *win = windowHandle()) {
-			if (win->startSystemMove()) {
-				event->accept();
-				return;
+	if (!isFloating()) {
+		return false;
+	}
+	if (QWindow *win = windowHandle()) {
+		if (win->startSystemMove()) {
+			return true;
+		}
+	}
+	dragging = true;
+	dragOffset = globalPos - frameGeometry().topLeft();
+	return true;
+}
+
+void OBSDock::InstallDragFilters()
+{
+	if (filtersInstalled) {
+		return;
+	}
+	filtersInstalled = true;
+	const QList<QWidget *> children = findChildren<QWidget *>();
+	for (QWidget *child : children) {
+		child->installEventFilter(this);
+	}
+}
+
+bool OBSDock::eventFilter(QObject *watched, QEvent *event)
+{
+	if (isFloating()) {
+		if (event->type() == QEvent::MouseButtonDblClick) {
+			QMouseEvent *me = static_cast<QMouseEvent *>(event);
+			if (me->button() == Qt::LeftButton && StartDockDrag(me->globalPosition().toPoint())) {
+				return true;
+			}
+		} else if (dragging && event->type() == QEvent::MouseMove) {
+			QMouseEvent *me = static_cast<QMouseEvent *>(event);
+			if (me->buttons() & Qt::LeftButton) {
+				move(me->globalPosition().toPoint() - dragOffset);
+				return true;
+			}
+		} else if (dragging && event->type() == QEvent::MouseButtonRelease) {
+			QMouseEvent *me = static_cast<QMouseEvent *>(event);
+			if (me->button() == Qt::LeftButton) {
+				dragging = false;
+				return true;
 			}
 		}
-		dragging = true;
-		dragOffset = event->globalPosition().toPoint() - frameGeometry().topLeft();
+	}
+	return QDockWidget::eventFilter(watched, event);
+}
+
+void OBSDock::mouseDoubleClickEvent(QMouseEvent *event)
+{
+	if (event->button() == Qt::LeftButton && StartDockDrag(event->globalPosition().toPoint())) {
+		event->accept();
+		return;
+	}
+	QDockWidget::mouseDoubleClickEvent(event);
+}
+
+void OBSDock::mousePressEvent(QMouseEvent *event)
+{
+	if (event->button() == Qt::LeftButton && StartDockDrag(event->globalPosition().toPoint())) {
 		event->accept();
 		return;
 	}
@@ -102,4 +155,5 @@ void OBSDock::closeEvent(QCloseEvent *event)
 void OBSDock::showEvent(QShowEvent *event)
 {
 	QDockWidget::showEvent(event);
+	InstallDragFilters();
 }

@@ -21,6 +21,8 @@ target_sources(
     dialogs/OAuthLogin.hpp
     dialogs/OBSAbout.cpp
     dialogs/OBSAbout.hpp
+    dialogs/OBSThemeCustomizer.cpp
+    dialogs/OBSThemeCustomizer.hpp
     dialogs/OBSBasicAdvAudio.cpp
     dialogs/OBSBasicAdvAudio.hpp
     dialogs/OBSBasicFilters.cpp
