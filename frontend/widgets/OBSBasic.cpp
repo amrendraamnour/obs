@@ -33,7 +33,6 @@
 #endif
 #include <dialogs/NameDialog.hpp>
 #include <dialogs/OBSAbout.hpp>
-#include <dialogs/OBSThemeCustomizer.hpp>
 #include <dialogs/OBSBasicAdvAudio.hpp>
 #include <dialogs/OBSBasicFilters.hpp>
 #include <dialogs/OBSBasicInteraction.hpp>
@@ -499,7 +498,23 @@ OBSBasic::OBSBasic(QWidget *parent) : OBSMainWindow(parent), undo_s(ui), ui(new 
 	connect(ui->scenes, &SceneTree::scenesReordered, ui->scenes,
 		[]() { OBSProjector::UpdateMultiviewProjectors(); });
 
-	connect(App(), &OBSApp::StyleChanged, this, [this]() { OnEvent(OBS_FRONTEND_EVENT_THEME_CHANGED); });
+	auto updateMainGlass = [this]() {
+		const OBSTheme *theme = App() ? App()->GetTheme() : nullptr;
+		const bool isGlass = theme && theme->id.contains("Glass", Qt::CaseInsensitive);
+		if (testAttribute(Qt::WA_TranslucentBackground) != isGlass) {
+			setAttribute(Qt::WA_TranslucentBackground, isGlass);
+			setAutoFillBackground(!isGlass);
+			if (isVisible()) {
+				update();
+			}
+		}
+	};
+	updateMainGlass();
+
+	connect(App(), &OBSApp::StyleChanged, this, [this, updateMainGlass]() {
+		updateMainGlass();
+		OnEvent(OBS_FRONTEND_EVENT_THEME_CHANGED);
+	});
 #ifndef __APPLE__
 	connect(App(), &OBSApp::aboutToQuit, this, &OBSBasic::closeWindow);
 #endif
@@ -1214,8 +1229,14 @@ void OBSBasic::OBSInit()
 	ui->sideDocks->setChecked(sideDocks);
 	setDockCornersVertical(sideDocks);
 
-	/* Apply custom Ecamm theme overrides if enabled */
-	ApplyEcammTheme();
+	if (!isWayland && (alwaysOnTop || opt_always_on_top)) {
+		const QList<QDockWidget *> docks = findChildren<QDockWidget *>();
+		for (QDockWidget *d : docks) {
+			if (d && d->isFloating()) {
+				SetAlwaysOnTop(d, true);
+			}
+		}
+	}
 
 	SystemTray(true);
 

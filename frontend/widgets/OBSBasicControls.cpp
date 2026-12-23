@@ -375,5 +375,13 @@ void OBSBasicControls::OnContextMenuRequested(const QPoint &pos)
 	yAct->setChecked(!isHorizontal);
 	connect(yAct, &QAction::triggered, this, [this]() { SetHorizontal(false); });
 
+	if (OBSBasic *main = OBSBasic::Get()) {
+		menu.addSeparator();
+		QAction *aot = menu.addAction(QTStr("Basic.MainMenu.View.AlwaysOnTop"));
+		aot->setCheckable(true);
+		aot->setChecked(IsAlwaysOnTop(main));
+		connect(aot, &QAction::triggered, main, &OBSBasic::on_actionAlwaysOnTop_triggered);
+	}
+
 	menu.exec(mapToGlobal(pos));
 }

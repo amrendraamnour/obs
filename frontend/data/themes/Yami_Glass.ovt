@@ -1,0 +1,609 @@
+/* ------------------------------------------------------------------------- *
+ *                                                                           *
+ *                 OBS Studio — Clean Content-Only Glass UI                  *
+ *                                                                           *
+ *  Variant Theme (.ovt) extending Yami.                                     *
+ *  No dock headers, no dock/panel backgrounds, no rounded dock edges.       *
+ *  Only content, colored bars/meters, and translucent glass buttons.        *
+ *                                                                           *
+ * ------------------------------------------------------------------------- */
+
+@OBSThemeMeta {
+    name: 'Glass';
+    id: 'com.obsproject.Yami.Glass';
+    extends: 'com.obsproject.Yami';
+    author: 'Antigravity';
+    dark: 'true';
+}
+
+@OBSThemeVars {
+    /* Palette-safe base colors (solid #RRGGBB for QPalette compatibility) */
+    --grey1: #6B7890;
+    --grey2: #546078;
+    --grey3: #3E475C;
+    --grey4: #2D3546;
+    --grey5: #202634;
+    --grey6: #171B26;
+    --grey7: #11141D;
+    --grey8: #0B0D14;
+
+    --blue1: #93C5FD;
+    --blue2: #60A5FA;
+    --blue3: #3B82F6;
+    --blue4: #2563EB;
+    --blue5: #1D4ED8;
+    --blue6: #172554;
+
+    --bg_window: #10131C;
+    --bg_base: #161B26;
+    --bg_preview: #0A0C12;
+
+    --primary: var(--blue3);
+    --primary_light: var(--blue2);
+    --primary_lighter: var(--blue1);
+    --primary_dark: var(--blue4);
+    --primary_darker: var(--blue5);
+
+    --text: #F8FAFC;
+    --text_light: #FFFFFF;
+    --text_muted: #CBD5E1;
+    --text_disabled: #647084;
+
+    --border_color: #2B3345;
+    --border_radius: 0px;
+
+    --input_bg: #121620;
+    --input_bg_hover: #181E2C;
+    --input_bg_focus: #1B2334;
+    --input_border: #364156;
+    --input_border_hover: #4B5A78;
+    --input_border_focus: var(--blue2);
+
+    --button_bg: #232B3B;
+    --button_bg_hover: #2E394E;
+    --button_bg_down: #1D4ED8;
+    --button_bg_disabled: #181C26;
+    --button_border: #384359;
+    --button_border_hover: #536485;
+    --button_border_focus: var(--blue2);
+
+    --list_item_bg_selected: #1E3A6E;
+    --list_item_bg_hover: #263044;
+
+    --scrollbar_handle: #3B465C;
+    --scrollbar_hover: #536485;
+    --scrollbar_down: #3B82F6;
+    --scrollbar_border: #171B26;
+
+    /* Translucent Glass Control Tokens */
+    --glass_ctrl_bg: "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 rgba(255, 255, 255, 42), stop:1 rgba(255, 255, 255, 18))";
+    --glass_ctrl_hover: "qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 rgba(255, 255, 255, 68), stop:1 rgba(255, 255, 255, 34))";
+    --glass_ctrl_down: "rgba(59, 130, 246, 125)";
+    --glass_ctrl_disabled: "rgba(255, 255, 255, 10)";
+    --glass_ctrl_border: "rgba(255, 255, 255, 48)";
+    --glass_ctrl_highlight: "rgba(255, 255, 255, 86)";
+    --glass_ctrl_border_hover: "rgba(255, 255, 255, 95)";
+    --glass_ctrl_focus: "rgba(96, 165, 250, 210)";
+
+    --glass_pill_bg: "rgba(255, 255, 255, 26)";
+    --glass_pill_hover: "rgba(255, 255, 255, 48)";
+    --glass_pill_border: "rgba(255, 255, 255, 32)";
+
+    --glass_input_bg: "rgba(255, 255, 255, 20)";
+    --glass_input_hover: "rgba(255, 255, 255, 34)";
+    --glass_input_focus: "rgba(255, 255, 255, 46)";
+
+    --glass_menu_bg: "rgba(18, 22, 32, 205)";
+    --glass_sel_bg: "rgba(59, 130, 246, 110)";
+    --glass_sel_border: "rgba(96, 165, 250, 200)";
+
+    --glass_danger_bg: "rgba(220, 38, 38, 150)";
+    --glass_danger_hover: "rgba(239, 68, 68, 190)";
+    --glass_danger_border: "rgba(248, 113, 113, 220)";
+
+    --glass_active_bg: "rgba(37, 99, 235, 165)";
+    --glass_active_border: "rgba(96, 165, 250, 225)";
+}
+
+/* ========================================================================= *
+ * Layer 1: Zero Panel / Dock / Window Backgrounds (Content Only)            *
+ * ========================================================================= */
+
+.bg_window,
+.bg-base,
+.dialog-frame,
+OBSBasic,
+QMainWindow,
+#centralwidget,
+QDockWidget,
+OBSDock,
+OBSDock > QWidget,
+QFrame,
+QGroupBox,
+QTabWidget,
+QTabWidget::pane,
+QStackedWidget,
+QSplitter,
+QAbstractScrollArea,
+QAbstractScrollArea > QWidget,
+QWidget#qt_scrollarea_viewport,
+QAbstractItemView,
+QListView,
+QListWidget,
+QTreeView,
+QTableView,
+QHeaderView,
+QHeaderView::section,
+OBSBasicStats,
+AudioMixer,
+#mixerDock > QWidget,
+OBSDock QScrollArea,
+OBSDock QScrollArea > QWidget,
+OBSDock QScrollArea > QWidget > QWidget,
+OBSDock QToolBar,
+OBSBasicControls,
+OBSBasicStatusBar,
+QMenuBar,
+QToolBar,
+QLabel,
+SourceTree,
+SourceTreeItem,
+VolumeControl,
+VolumeControl.volume-inactive,
+#previewDisabledWidget {
+    background: transparent;
+    background-color: transparent;
+    border: none;
+    border-radius: 0px;
+}
+
+QMainWindow::separator,
+QSplitter::handle {
+    background: transparent;
+    border: none;
+}
+
+/* Remove Dock Header completely */
+QDockWidget::title {
+    height: 0px;
+    max-height: 0px;
+    padding: 0px;
+    margin: 0px;
+    border: none;
+    background: transparent;
+}
+
+QDockWidget::close-button,
+QDockWidget::float-button {
+    width: 0px;
+    height: 0px;
+    border: none;
+    background: transparent;
+}
+
+/* Keep the video preview completely sharp, unobstructed, and square-edged */
+OBSQTDisplay {
+    background-color: #000000;
+    border: none;
+    border-radius: 0px;
+}
+
+/* ========================================================================= *
+ * Menu Bar Buttons & Popup Menus                                            *
+ * ========================================================================= */
+
+QMenuBar::item {
+    background: var(--glass_pill_bg);
+    border: 1px solid var(--glass_pill_border);
+    border-radius: 0px;
+    color: var(--text);
+    padding: 4px 10px;
+    margin: 2px 2px;
+}
+
+QMenuBar::item:selected,
+QMenuBar::item:pressed {
+    background: var(--glass_ctrl_hover);
+    border-color: var(--glass_ctrl_border_hover);
+    color: var(--text_light);
+}
+
+QMenu {
+    background-color: var(--glass_menu_bg);
+    border: 1px solid var(--glass_ctrl_border);
+    border-radius: 0px;
+    padding: 4px;
+}
+
+QMenu::item {
+    background: transparent;
+    color: var(--text);
+    padding: 6px 24px 6px 12px;
+    border-radius: 0px;
+    margin: 1px 0px;
+}
+
+QMenu::item:selected {
+    background-color: var(--glass_sel_bg);
+    color: var(--text_light);
+}
+
+QMenu::separator {
+    height: 1px;
+    background: rgba(255, 255, 255, 28);
+    margin: 4px 6px;
+}
+
+/* ========================================================================= *
+ * Translucent Buttons & Interactive Controls (No Panel Background)          *
+ * ========================================================================= */
+
+OBSDock QPushButton,
+QDialog QPushButton {
+    background: var(--glass_ctrl_bg);
+    border: 1px solid var(--glass_ctrl_border);
+    border-top: 1px solid var(--glass_ctrl_highlight);
+    border-radius: 0px;
+    color: var(--text);
+    padding: 6px 12px;
+    font-weight: 500;
+}
+
+OBSDock QPushButton:hover,
+QDialog QPushButton:hover {
+    background: var(--glass_ctrl_hover);
+    border-color: var(--glass_ctrl_border_hover);
+}
+
+OBSDock QPushButton:pressed,
+QDialog QPushButton:pressed {
+    background: var(--glass_ctrl_down);
+    border-color: var(--glass_active_border);
+}
+
+OBSDock QPushButton:focus,
+QDialog QPushButton:focus {
+    border-color: var(--glass_ctrl_focus);
+}
+
+OBSDock QPushButton:checked {
+    background: var(--glass_active_bg);
+    border-color: var(--glass_active_border);
+    color: var(--text_light);
+}
+
+OBSDock QPushButton:disabled,
+QDialog QPushButton:disabled {
+    background: var(--glass_ctrl_disabled);
+    border-color: rgba(255, 255, 255, 16);
+    color: var(--text_disabled);
+}
+
+OBSDock QToolBar {
+    padding: 2px;
+    spacing: 4px;
+}
+
+OBSDock QToolBar QToolButton {
+    background: var(--glass_ctrl_bg);
+    border: 1px solid var(--glass_ctrl_border);
+    border-top: 1px solid var(--glass_ctrl_highlight);
+    border-radius: 0px;
+    padding: 5px;
+    margin: 1px;
+}
+
+OBSDock QToolBar QToolButton:hover {
+    background: var(--glass_ctrl_hover);
+    border-color: var(--glass_ctrl_border_hover);
+}
+
+OBSDock QToolBar QToolButton:pressed {
+    background: var(--glass_ctrl_down);
+    border-color: var(--glass_active_border);
+}
+
+OBSDock QToolBar QToolButton:disabled {
+    background: var(--glass_ctrl_disabled);
+    border-color: rgba(255, 255, 255, 14);
+}
+
+/* Inputs, Comboboxes, Spinboxes */
+OBSDock QComboBox,
+OBSDock QLineEdit,
+OBSDock QSpinBox,
+OBSDock QDoubleSpinBox,
+QDialog QComboBox,
+QDialog QLineEdit {
+    background: var(--glass_input_bg);
+    border: 1px solid var(--glass_ctrl_border);
+    border-radius: 0px;
+    color: var(--text);
+    padding: 4px 9px;
+}
+
+OBSDock QComboBox:hover,
+OBSDock QLineEdit:hover,
+QDialog QComboBox:hover {
+    background: var(--glass_input_hover);
+    border-color: var(--glass_ctrl_border_hover);
+}
+
+OBSDock QComboBox:focus,
+OBSDock QLineEdit:focus {
+    background: var(--glass_input_focus);
+    border-color: var(--glass_ctrl_focus);
+}
+
+OBSDock QComboBox QAbstractItemView {
+    background-color: var(--glass_menu_bg);
+    border: 1px solid var(--glass_ctrl_border);
+    border-radius: 0px;
+    padding: 4px;
+    selection-background-color: var(--glass_sel_bg);
+}
+
+/* ========================================================================= *
+ * Scenes, Sources & Stats Items (Transparent Background, Crisp Buttons)     *
+ * ========================================================================= */
+
+#scenes::item,
+SourceTree::item {
+    background: var(--glass_pill_bg);
+    border: 1px solid var(--glass_pill_border);
+    border-radius: 0px;
+    padding: 5px 8px;
+    margin: 2px 0px;
+    color: var(--text);
+}
+
+#scenes::item:hover,
+SourceTree::item:hover {
+    background: var(--glass_pill_hover);
+    border-color: var(--glass_ctrl_border_hover);
+}
+
+#scenes::item:selected,
+SourceTree::item:selected {
+    background: var(--glass_sel_bg);
+    border: 1px solid var(--glass_sel_border);
+    color: var(--text_light);
+}
+
+/* ========================================================================= *
+ * Audio Mixer (Transparent Background, Colored Bars & Translucent Buttons)  *
+ * ========================================================================= */
+
+VolumeName {
+    background: var(--glass_pill_bg);
+    border: 1px solid var(--glass_pill_border);
+    border-radius: 0px;
+    padding: 2px 6px;
+}
+
+VolumeName:hover {
+    background: var(--glass_pill_hover);
+    border-color: var(--glass_ctrl_border_hover);
+}
+
+VolumeName QLabel {
+    color: var(--text);
+    font-weight: 600;
+    font-size: var(--font_small);
+}
+
+VolumeControl #volLabel {
+    background: var(--glass_pill_bg);
+    border: 1px solid var(--glass_pill_border);
+    border-radius: 0px;
+    color: var(--text);
+    font-size: var(--font_small);
+    font-weight: 500;
+    padding: 2px 6px;
+}
+
+VolumeControl .mixer-category {
+    background-color: rgba(59, 130, 246, 110);
+    border: 1px solid rgba(96, 165, 250, 175);
+    color: var(--text_light);
+    border-radius: 0px;
+    font-weight: 600;
+}
+
+/* Live Audio Meters (unblurred, vivid green-yellow-red progression) */
+VolumeMeter {
+    background: transparent;
+    color: rgba(255, 255, 255, 45);
+    font-size: 6pt;
+    font-weight: bold;
+
+    qproperty-backgroundNominalColor: #144D29;
+    qproperty-backgroundWarningColor: #523E0A;
+    qproperty-backgroundErrorColor: #5A121C;
+    qproperty-foregroundNominalColor: #22C55E;
+    qproperty-foregroundWarningColor: #FACC15;
+    qproperty-foregroundErrorColor: #EF4444;
+    qproperty-magnitudeColor: rgb(10, 14, 22);
+    qproperty-majorTickColor: #E2E8F0;
+    qproperty-minorTickColor: #94A3B8;
+
+    qproperty-backgroundNominalColorDisabled: #2E3440;
+    qproperty-backgroundWarningColorDisabled: #3B4252;
+    qproperty-backgroundErrorColorDisabled: #2A2F3A;
+    qproperty-foregroundNominalColorDisabled: #94A3B8;
+    qproperty-foregroundWarningColorDisabled: #CBD5E1;
+    qproperty-foregroundErrorColorDisabled: #E2E8F0;
+}
+
+VolumeControl.volume-inactive VolumeMeter {
+    background: transparent;
+}
+
+/* Blue Volume Slider */
+#hVolumeWidgets VolumeControl QSlider::groove:horizontal {
+    background: rgba(59, 130, 246, 95);
+    height: 4px;
+    border-radius: 0px;
+}
+
+#hVolumeWidgets VolumeControl QSlider::sub-page:horizontal {
+    background: qlineargradient(x1:0, y1:0, x2:1, y2:0, stop:0 #2563EB, stop:1 #60A5FA);
+    height: 4px;
+    border-radius: 0px;
+}
+
+#hVolumeWidgets VolumeControl QSlider::handle:horizontal {
+    background: rgba(240, 247, 255, 235);
+    border: 1px solid #60A5FA;
+    width: 14px;
+    height: 14px;
+    margin: -5px 0px;
+    border-radius: 0px;
+}
+
+#hVolumeWidgets VolumeControl QSlider::handle:horizontal:hover {
+    background: #FFFFFF;
+    border: 1px solid #93C5FD;
+}
+
+#vVolumeWidgets VolumeControl QSlider::groove:vertical {
+    background: rgba(59, 130, 246, 95);
+    width: 4px;
+    border-radius: 0px;
+}
+
+#vVolumeWidgets VolumeControl QSlider::add-page:vertical {
+    background: qlineargradient(x1:0, y1:1, x2:0, y2:0, stop:0 #2563EB, stop:1 #60A5FA);
+    width: 4px;
+    border-radius: 0px;
+}
+
+#vVolumeWidgets VolumeControl QSlider::handle:vertical {
+    background: rgba(240, 247, 255, 235);
+    border: 1px solid #60A5FA;
+    width: 14px;
+    height: 14px;
+    margin: 0px -5px;
+    border-radius: 0px;
+}
+
+/* Mute & Mixer Buttons */
+VolumeControl QPushButton {
+    background: var(--glass_ctrl_bg);
+    border: 1px solid var(--glass_ctrl_border);
+    border-top: 1px solid var(--glass_ctrl_highlight);
+    border-radius: 0px;
+    padding: 4px 7px;
+}
+
+VolumeControl QPushButton:hover {
+    background: var(--glass_ctrl_hover);
+    border-color: var(--glass_ctrl_border_hover);
+}
+
+VolumeControl QPushButton:checked {
+    background: var(--glass_danger_bg);
+    border-color: var(--glass_danger_border);
+}
+
+VolumeControl QPushButton:checked:hover {
+    background: var(--glass_danger_hover);
+}
+
+/* ========================================================================= *
+ * Controls Dock (Pure Overlay Buttons)                                      *
+ * ========================================================================= */
+
+OBSBasicControls QPushButton {
+    background: var(--glass_ctrl_bg);
+    border: 1px solid var(--glass_ctrl_border);
+    border-top: 1px solid var(--glass_ctrl_highlight);
+    border-radius: 0px;
+}
+
+OBSBasicControls QPushButton:hover {
+    background: var(--glass_ctrl_hover);
+    border-color: var(--glass_ctrl_border_hover);
+}
+
+OBSBasicControls QPushButton:checked {
+    background: var(--glass_active_bg);
+    border-color: var(--glass_active_border);
+}
+
+OBSBasicControls QPushButton#streamButton:checked,
+OBSBasicControls QPushButton#recordButton:checked {
+    background: var(--glass_danger_bg);
+    border-color: var(--glass_danger_border);
+}
+
+OBSBasicControls QPushButton#streamButton:checked:hover,
+OBSBasicControls QPushButton#recordButton:checked:hover {
+    background: var(--glass_danger_hover);
+}
+
+/* ========================================================================= *
+ * Tabs & Minimal Scrollbars (Chat, Stats, Browser Docks)                    *
+ * ========================================================================= */
+
+OBSDock QTabBar::tab {
+    background: var(--glass_pill_bg);
+    border: 1px solid var(--glass_pill_border);
+    border-radius: 0px;
+    color: var(--text_muted);
+    padding: 4px 10px;
+    margin: 2px;
+}
+
+OBSDock QTabBar::tab:hover {
+    background: var(--glass_pill_hover);
+    color: var(--text);
+}
+
+OBSDock QTabBar::tab:selected {
+    background: var(--glass_sel_bg);
+    border-color: var(--glass_sel_border);
+    color: var(--text_light);
+}
+
+OBSDock QScrollBar:vertical {
+    background: transparent;
+    width: 6px;
+    margin: 2px 1px;
+}
+
+OBSDock QScrollBar::handle:vertical {
+    background: rgba(255, 255, 255, 65);
+    border-radius: 0px;
+    min-height: 24px;
+}
+
+OBSDock QScrollBar::handle:vertical:hover {
+    background: rgba(96, 165, 250, 175);
+}
+
+OBSDock QScrollBar:horizontal {
+    background: transparent;
+    height: 6px;
+    margin: 1px 2px;
+}
+
+OBSDock QScrollBar::handle:horizontal {
+    background: rgba(255, 255, 255, 65);
+    border-radius: 0px;
+    min-width: 24px;
+}
+
+OBSDock QScrollBar::handle:horizontal:hover {
+    background: rgba(96, 165, 250, 175);
+}
+
+OBSDock QScrollBar::add-line,
+OBSDock QScrollBar::sub-line,
+OBSDock QScrollBar::add-page,
+OBSDock QScrollBar::sub-page {
+    background: transparent;
+    border: none;
+    height: 0px;
+    width: 0px;
+}

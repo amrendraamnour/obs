@@ -466,8 +466,6 @@ public:
 	void setDockCornersVertical(bool vertical);
 	void UpdateSourceViewer();
 	void ToggleMenuBar();
-	void ApplyEcammTheme();
-	void OpenThemeCustomizer();
 
 private slots:
 	void on_resetDocks_triggered(bool force = false);
@@ -655,7 +653,10 @@ private slots:
 	void on_actionShowSettingsFolder_triggered();
 	void on_actionShowProfileFolder_triggered();
 
+public slots:
 	void on_actionAlwaysOnTop_triggered();
+
+private slots:
 
 	void on_toggleListboxToolbars_toggled(bool visible);
 	void on_toggleStatusBar_toggled(bool visible);

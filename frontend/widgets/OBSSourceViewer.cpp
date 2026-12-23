@@ -205,6 +205,14 @@ void OBSSourceViewer::OnContextMenuRequested(const QPoint &pos)
 		}
 	}
 
+	if (OBSBasic *main = OBSBasic::Get()) {
+		menu.addSeparator();
+		QAction *aot = menu.addAction(QTStr("Basic.MainMenu.View.AlwaysOnTop"));
+		aot->setCheckable(true);
+		aot->setChecked(IsAlwaysOnTop(main));
+		connect(aot, &QAction::triggered, main, &OBSBasic::on_actionAlwaysOnTop_triggered);
+	}
+
 	menu.exec(display->mapToGlobal(pos));
 }
 

@@ -799,7 +799,6 @@ void OBSBasic::CreateSourcePopupMenu(int idx, bool preview)
 		menuBarAction->setChecked(ui->menubar->isVisible());
 		popup.addAction(ui->toggleContextBar);
 		popup.addMenu(ui->menuDocks);
-		popup.addAction(tr("Customize Theme..."), this, &OBSBasic::OpenThemeCustomizer);
 		popup.addAction(ui->action_Settings);
 	}
 

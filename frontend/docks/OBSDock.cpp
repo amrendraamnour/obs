@@ -3,8 +3,12 @@
 #include <widgets/OBSBasic.hpp>
 
 #include <QCheckBox>
+#include <QContextMenuEvent>
+#include <QMenu>
 #include <QMessageBox>
 #include <QMouseEvent>
+#include <QPaintEvent>
+#include <QPainter>
 #include <QWindow>
 
 #include "moc_OBSDock.cpp"
@@ -27,6 +31,60 @@ void OBSDock::InitFloatingDock()
 	setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable |
 		    QDockWidget::DockWidgetFloatable);
 	setProperty("ecammFloatingDock", true);
+
+	UpdateGlassAppearance();
+	connect(App(), &OBSApp::StyleChanged, this, &OBSDock::UpdateGlassAppearance);
+	connect(this, &QDockWidget::topLevelChanged, this, [this](bool) { UpdateGlassAppearance(); });
+}
+
+void OBSDock::UpdateGlassAppearance()
+{
+	const OBSTheme *theme = App() ? App()->GetTheme() : nullptr;
+	const bool isGlass = theme && theme->id.contains("Glass", Qt::CaseInsensitive);
+	const bool floating = isFloating();
+	const bool wasVisible = isVisible();
+
+	if (floating) {
+		if (!emptyTitleBar) {
+			emptyTitleBar = new QWidget(this);
+			emptyTitleBar->setFixedHeight(0);
+		}
+		if (titleBarWidget() != emptyTitleBar) {
+			setTitleBarWidget(emptyTitleBar);
+		}
+	} else if (emptyTitleBar && titleBarWidget() == emptyTitleBar) {
+		setTitleBarWidget(nullptr);
+	}
+
+	const bool isFrameless = windowFlags().testFlag(Qt::FramelessWindowHint);
+	if (isFrameless != floating) {
+		setWindowFlag(Qt::FramelessWindowHint, floating);
+		if (wasVisible) {
+			show();
+		}
+	}
+
+	setAttribute(Qt::WA_NoSystemBackground, false);
+	if (testAttribute(Qt::WA_TranslucentBackground) != isGlass) {
+		setAttribute(Qt::WA_TranslucentBackground, isGlass);
+		setAutoFillBackground(!isGlass);
+		if (isVisible()) {
+			update();
+		}
+	}
+}
+
+void OBSDock::paintEvent(QPaintEvent *event)
+{
+	const OBSTheme *theme = App() ? App()->GetTheme() : nullptr;
+	const bool isGlass = theme && theme->id.contains("Glass", Qt::CaseInsensitive);
+	if (isGlass && isFloating()) {
+		QPainter p(this);
+		p.setCompositionMode(QPainter::CompositionMode_Source);
+		p.fillRect(rect(), Qt::transparent);
+		return;
+	}
+	QDockWidget::paintEvent(event);
 }
 
 bool OBSDock::StartDockDrag(const QPoint &globalPos)
@@ -79,6 +137,22 @@ bool OBSDock::eventFilter(QObject *watched, QEvent *event)
 		}
 	}
 	return QDockWidget::eventFilter(watched, event);
+}
+
+void OBSDock::contextMenuEvent(QContextMenuEvent *event)
+{
+	OBSBasic *main = OBSBasic::Get();
+	if (!main) {
+		QDockWidget::contextMenuEvent(event);
+		return;
+	}
+
+	QMenu menu(this);
+	QAction *aot = menu.addAction(QTStr("Basic.MainMenu.View.AlwaysOnTop"));
+	aot->setCheckable(true);
+	aot->setChecked(IsAlwaysOnTop(main));
+	connect(aot, &QAction::triggered, main, &OBSBasic::on_actionAlwaysOnTop_triggered);
+	menu.exec(event->globalPos());
 }
 
 void OBSDock::mouseDoubleClickEvent(QMouseEvent *event)

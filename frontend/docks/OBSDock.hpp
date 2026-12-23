@@ -4,6 +4,7 @@
 #include <QPoint>
 
 class QCloseEvent;
+class QContextMenuEvent;
 class QEvent;
 class QMouseEvent;
 class QShowEvent;
@@ -21,6 +22,8 @@ public:
 	virtual bool eventFilter(QObject *watched, QEvent *event) override;
 
 protected:
+	virtual void contextMenuEvent(QContextMenuEvent *event) override;
+	virtual void paintEvent(QPaintEvent *event) override;
 	virtual void mouseDoubleClickEvent(QMouseEvent *event) override;
 	virtual void mousePressEvent(QMouseEvent *event) override;
 	virtual void mouseMoveEvent(QMouseEvent *event) override;
@@ -28,10 +31,12 @@ protected:
 
 private:
 	void InitFloatingDock();
+	void UpdateGlassAppearance();
 	void InstallDragFilters();
 	bool StartDockDrag(const QPoint &globalPos);
 
 	bool dragging = false;
 	bool filtersInstalled = false;
 	QPoint dragOffset;
+	QWidget *emptyTitleBar = nullptr;
 };
