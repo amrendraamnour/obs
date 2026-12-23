@@ -65,17 +65,20 @@ void OBSDock::UpdateGlassAppearance()
 		}
 	}
 
-	setContentsMargins(0, 0, 0, 0);
-	if (widget()) {
+	const bool isBrowserDock = inherits("BrowserDock");
+	const int margin = (floating && isBrowserDock) ? 6 : 0;
+	setContentsMargins(margin, margin, margin, margin);
+	if (widget() && !isBrowserDock) {
 		widget()->setContentsMargins(0, 0, 0, 0);
 	}
 
+	const bool useTranslucent = isGlass && !isBrowserDock;
 	setAttribute(Qt::WA_Hover, floating);
 	setMouseTracking(floating);
 	setAttribute(Qt::WA_NoSystemBackground, false);
-	if (testAttribute(Qt::WA_TranslucentBackground) != isGlass) {
-		setAttribute(Qt::WA_TranslucentBackground, isGlass);
-		setAutoFillBackground(!isGlass);
+	if (testAttribute(Qt::WA_TranslucentBackground) != useTranslucent) {
+		setAttribute(Qt::WA_TranslucentBackground, useTranslucent);
+		setAutoFillBackground(!useTranslucent);
 		if (isVisible()) {
 			update();
 		}
@@ -86,12 +89,12 @@ void OBSDock::paintEvent(QPaintEvent *event)
 {
 	const OBSTheme *theme = App() ? App()->GetTheme() : nullptr;
 	const bool isGlass = theme && theme->id.contains("Glass", Qt::CaseInsensitive);
-	if (isGlass && isFloating()) {
-		// Use non-zero alpha so Windows hit-testing catches clicks/right-clicks
-		// instead of passing them through to the Desktop.
+	if (isGlass && isFloating() && !inherits("BrowserDock")) {
+		// Alpha=1 is visually transparent (no solid background) while keeping
+		// Windows hit-testing active so clicks never pass through to Desktop.
 		QPainter p(this);
 		p.setCompositionMode(QPainter::CompositionMode_Source);
-		p.fillRect(rect(), QColor(18, 20, 26, 175));
+		p.fillRect(rect(), QColor(0, 0, 0, 1));
 		return;
 	}
 	QDockWidget::paintEvent(event);
@@ -166,7 +169,7 @@ bool OBSDock::StartDockResize(Qt::Edges edges, const QPoint &globalPos)
 
 void OBSDock::InstallDragFilters()
 {
-	if (filtersInstalled) {
+	if (filtersInstalled || inherits("BrowserDock")) {
 		return;
 	}
 	filtersInstalled = true;
