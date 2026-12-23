@@ -33,10 +33,17 @@ private:
 	void InitFloatingDock();
 	void UpdateGlassAppearance();
 	void InstallDragFilters();
+	Qt::Edges ResizeEdgesAt(const QPoint &localPos) const;
+	void UpdateCursorForPos(const QPoint &localPos);
 	bool StartDockDrag(const QPoint &globalPos);
+	bool StartDockResize(Qt::Edges edges, const QPoint &globalPos);
 
 	bool dragging = false;
+	bool resizing = false;
 	bool filtersInstalled = false;
+	Qt::Edges resizeEdges;
 	QPoint dragOffset;
+	QPoint resizeStartPos;
+	QRect resizeStartGeom;
 	QWidget *emptyTitleBar = nullptr;
 };

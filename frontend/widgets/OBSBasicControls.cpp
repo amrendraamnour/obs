@@ -328,7 +328,7 @@ void OBSBasicControls::SetupIconOnlyButtons()
 	}
 
 	ui->buttonsVLayout->setSpacing(6);
-	ui->buttonsVLayout->setContentsMargins(6, 6, 6, 6);
+	ui->buttonsVLayout->setContentsMargins(10, 10, 10, 10);
 	ui->buttonsVLayout->setAlignment(Qt::AlignCenter);
 
 	configBtn(ui->streamButton, QIcon(":/res/images/streaming-inactive.svg"), QTStr("Basic.Main.StartStreaming"));
