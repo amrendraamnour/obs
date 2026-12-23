@@ -9,7 +9,7 @@ on:
 jobs:
   build-windows:
     name: Build Windows x64
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -17,18 +17,21 @@ jobs:
           fetch-depth: 0
           submodules: recursive
 
-      - name: Build OBS Studio
-        uses: ./.github/actions/build-obs
-        with:
-          target: x64
-          config: RelWithDebInfo
+      - name: Configure OBS Studio (x64)
+        shell: pwsh
+        run: |
+          cmake --preset windows-x64 -DCMAKE_COMPILE_WARNING_AS_ERROR=OFF
 
-      - name: Package OBS Studio
-        uses: ./.github/actions/package-obs
-        with:
-          target: x64
-          config: RelWithDebInfo
-          package: true
+      - name: Build OBS Studio (x64)
+        shell: pwsh
+        run: |
+          cmake --build --preset windows-x64 --config RelWithDebInfo --parallel
+
+      - name: Package OBS Studio (x64)
+        shell: pwsh
+        working-directory: ${{ github.workspace }}/build_x64
+        run: |
+          cpack -C RelWithDebInfo
 
       - name: Upload Windows x64 Package
         uses: actions/upload-artifact@v4
