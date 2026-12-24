@@ -287,7 +287,7 @@ std::shared_ptr<Auth> YoutubeAuth::Login(QWidget *owner, const std::string &serv
 	}
 
 	if (!auth->GetToken(YOUTUBE_TOKEN_URL, clientid, secret, QT_TO_UTF8(redirect_uri), YOUTUBE_SCOPE_VERSION,
-			    QT_TO_UTF8(auth_code), true)) {
+			    QT_TO_UTF8(auth_code), false)) {
 		return nullptr;
 	}
 

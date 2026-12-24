@@ -2,16 +2,187 @@
 
 #include <widgets/OBSBasic.hpp>
 
+#include <QAbstractNativeEventFilter>
 #include <QCheckBox>
 #include <QContextMenuEvent>
+#include <QList>
 #include <QMenu>
 #include <QMessageBox>
 #include <QMouseEvent>
 #include <QPaintEvent>
 #include <QPainter>
+#include <QPointer>
 #include <QWindow>
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 #include "moc_OBSDock.cpp"
+
+namespace {
+QList<QPointer<OBSDock>> g_floatingDocks;
+
+#ifdef _WIN32
+void DisableWin11Border(QWidget *w)
+{
+	if (!w || !w->isWindow()) {
+		return;
+	}
+	using DwmSetWindowAttributeFn = HRESULT(WINAPI *)(HWND, DWORD, LPCVOID, DWORD);
+	static DwmSetWindowAttributeFn fn = []() -> DwmSetWindowAttributeFn {
+		HMODULE mod = LoadLibraryW(L"dwmapi.dll");
+		return mod ? reinterpret_cast<DwmSetWindowAttributeFn>(GetProcAddress(mod, "DwmSetWindowAttribute"))
+			   : nullptr;
+	}();
+	if (!fn) {
+		return;
+	}
+	HWND hwnd = reinterpret_cast<HWND>(w->winId());
+	// DWMWA_BORDER_COLOR = 34, DWMWA_COLOR_NONE = 0xFFFFFFFE
+	const DWORD borderNone = 0xFFFFFFFE;
+	fn(hwnd, 34, &borderNone, sizeof(borderNone));
+}
+
+class OBSDockNativeFilter : public QAbstractNativeEventFilter {
+public:
+	bool nativeEventFilter(const QByteArray &eventType, void *message, qintptr *result) override
+	{
+		if (eventType != "windows_generic_MSG" && eventType != "windows_dispatcher_MSG") {
+			return false;
+		}
+		MSG *msg = static_cast<MSG *>(message);
+		if (!msg) {
+			return false;
+		}
+
+		auto findDockForHwnd = [](HWND target) -> OBSDock * {
+			for (const QPointer<OBSDock> &dock : g_floatingDocks) {
+				if (!dock || !dock->isVisible() || !dock->isFloating()) {
+					continue;
+				}
+				HWND dockHwnd = reinterpret_cast<HWND>(dock->winId());
+				if (target == dockHwnd || IsChild(dockHwnd, target)) {
+					return dock.data();
+				}
+			}
+			return nullptr;
+		};
+
+		switch (msg->message) {
+		case WM_RBUTTONDOWN: {
+			if (OBSDock *dock = findDockForHwnd(msg->hwnd)) {
+				POINT pt;
+				GetCursorPos(&pt);
+				rightDock = dock;
+				rightPressGlobal = QPoint(pt.x, pt.y);
+				rightDockStart = dock->pos();
+				rightDragging = false;
+				suppressNextContextMenu = false;
+			}
+			break;
+		}
+		case WM_MOUSEMOVE: {
+			if (rightDock && (msg->wParam & MK_RBUTTON)) {
+				POINT pt;
+				GetCursorPos(&pt);
+				QPoint cur(pt.x, pt.y);
+				QPoint delta = cur - rightPressGlobal;
+				if (!rightDragging && delta.manhattanLength() > 5) {
+					rightDragging = true;
+				}
+				if (rightDragging) {
+					rightDock->move(rightDockStart + delta);
+					if (result) {
+						*result = 0;
+					}
+					return true;
+				}
+			}
+			break;
+		}
+		case WM_RBUTTONUP: {
+			if (rightDock) {
+				bool wasDragging = rightDragging;
+				rightDock = nullptr;
+				rightDragging = false;
+				if (wasDragging) {
+					suppressNextContextMenu = true;
+					if (result) {
+						*result = 0;
+					}
+					return true;
+				}
+			}
+			break;
+		}
+		case WM_CONTEXTMENU: {
+			if (suppressNextContextMenu) {
+				suppressNextContextMenu = false;
+				if (result) {
+					*result = 0;
+				}
+				return true;
+			}
+			break;
+		}
+		case WM_LBUTTONDOWN: {
+			if (OBSDock *dock = findDockForHwnd(msg->hwnd)) {
+				if (dock->inherits("BrowserDock")) {
+					POINT pt;
+					GetCursorPos(&pt);
+					QPoint local = dock->mapFromGlobal(QPoint(pt.x, pt.y));
+					constexpr int m = 8;
+					WPARAM hit = 0;
+					bool l = local.x() <= m;
+					bool r = local.x() >= dock->width() - m;
+					bool t = local.y() <= m;
+					bool b = local.y() >= dock->height() - m;
+					if (t && l)
+						hit = HTTOPLEFT;
+					else if (t && r)
+						hit = HTTOPRIGHT;
+					else if (b && l)
+						hit = HTBOTTOMLEFT;
+					else if (b && r)
+						hit = HTBOTTOMRIGHT;
+					else if (l)
+						hit = HTLEFT;
+					else if (r)
+						hit = HTRIGHT;
+					else if (t)
+						hit = HTTOP;
+					else if (b)
+						hit = HTBOTTOM;
+
+					if (hit != 0) {
+						ReleaseCapture();
+						SendMessage(reinterpret_cast<HWND>(dock->winId()), WM_NCLBUTTONDOWN, hit,
+							    MAKELPARAM(pt.x, pt.y));
+						if (result) {
+							*result = 0;
+						}
+						return true;
+					}
+				}
+			}
+			break;
+		}
+		default:
+			break;
+		}
+		return false;
+	}
+
+private:
+	QPointer<OBSDock> rightDock;
+	QPoint rightPressGlobal;
+	QPoint rightDockStart;
+	bool rightDragging = false;
+	bool suppressNextContextMenu = false;
+};
+#endif
+} // namespace
 
 OBSDock::OBSDock(QWidget *parent) : QDockWidget(parent)
 {
@@ -25,13 +196,22 @@ OBSDock::OBSDock(const QString &title, QWidget *parent) : QDockWidget(title, par
 
 void OBSDock::InitFloatingDock()
 {
+	g_floatingDocks.append(this);
+#ifdef _WIN32
+	static bool filterInstalled = false;
+	if (!filterInstalled && qApp) {
+		filterInstalled = true;
+		qApp->installNativeEventFilter(new OBSDockNativeFilter());
+	}
+#endif
+
 	// Keep every dock as an independent floating panel that can be placed anywhere
 	// without snapping back into the main viewer window.
 	setAllowedAreas(Qt::NoDockWidgetArea);
 	setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable |
 		    QDockWidget::DockWidgetFloatable);
 	setProperty("ecammFloatingDock", true);
-	setStyleSheet(QStringLiteral("OBSDock { border: none; }"));
+	setStyleSheet(QStringLiteral("OBSDock { border: none; background: transparent; }"));
 
 	UpdateGlassAppearance();
 	connect(App(), &OBSApp::StyleChanged, this, &OBSDock::UpdateGlassAppearance);
@@ -65,6 +245,12 @@ void OBSDock::UpdateGlassAppearance()
 			show();
 		}
 	}
+
+#ifdef _WIN32
+	if (floating) {
+		DisableWin11Border(this);
+	}
+#endif
 
 	const bool isBrowserDock = inherits("BrowserDock");
 	setContentsMargins(0, 0, 0, 0);
