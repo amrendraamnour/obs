@@ -14,8 +14,9 @@ class OBSDock : public QDockWidget {
 	Q_OBJECT
 
 public:
-	OBSDock(QWidget *parent = nullptr);
-	OBSDock(const QString &title, QWidget *parent = nullptr);
+	OBSDock(QWidget *parent = nullptr, bool browserDock = false);
+	OBSDock(const QString &title, QWidget *parent = nullptr, bool browserDock = false);
+	bool IsBrowserDock() const { return browserDock; }
 
 	virtual void closeEvent(QCloseEvent *event) override;
 	virtual void showEvent(QShowEvent *event) override;
@@ -43,6 +44,7 @@ private:
 	bool rightPressed = false;
 	bool rightDragging = false;
 	bool filtersInstalled = false;
+	bool browserDock = false;
 	Qt::Edges resizeEdges;
 	QPoint dragOffset;
 	QPoint rightPressPos;
