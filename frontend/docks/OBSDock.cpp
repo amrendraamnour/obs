@@ -74,11 +74,22 @@ public:
 			if (OBSDock *dock = findDockForHwnd(msg->hwnd)) {
 				POINT pt;
 				GetCursorPos(&pt);
-				rightDock = dock;
-				rightPressGlobal = QPoint(pt.x, pt.y);
-				rightDockStart = dock->pos();
-				rightDragging = false;
-				suppressNextContextMenu = false;
+				const QPoint globalPos(pt.x, pt.y);
+				const QPoint local = dock->mapFromGlobal(globalPos);
+				constexpr int edge = 6;
+				constexpr int dragBarHeight = 8;
+				const bool inBrowserDragBar = local.x() > edge && local.x() < dock->width() - edge &&
+						      local.y() >= dock->height() - edge - dragBarHeight &&
+						      local.y() < dock->height() - edge;
+				// Browser pages keep their own right-click/context-menu behavior.
+				// Only the narrow bottom strip acts as their drag handle.
+				if (!dock->IsBrowserDock() || inBrowserDragBar) {
+					rightDock = dock;
+					rightPressGlobal = globalPos;
+					rightDockStart = dock->pos();
+					rightDragging = false;
+					suppressNextContextMenu = false;
+				}
 			}
 			break;
 		}
@@ -128,11 +139,12 @@ public:
 		}
 		case WM_LBUTTONDOWN: {
 			if (OBSDock *dock = findDockForHwnd(msg->hwnd)) {
-				if (dock->inherits("BrowserDock")) {
+				if (dock->IsBrowserDock()) {
 					POINT pt;
 					GetCursorPos(&pt);
 					QPoint local = dock->mapFromGlobal(QPoint(pt.x, pt.y));
-					constexpr int m = 8;
+					constexpr int m = 6;
+					constexpr int dragBarHeight = 8;
 					WPARAM hit = 0;
 					bool l = local.x() <= m;
 					bool r = local.x() >= dock->width() - m;
@@ -154,6 +166,13 @@ public:
 						hit = HTTOP;
 					else if (b)
 						hit = HTBOTTOM;
+
+					// The page sits inside a 6px inset. Its bottom drag bar is
+					// immediately inside the bottom resize edge.
+					if (hit == 0 && local.x() > m && local.x() < dock->width() - m &&
+					    local.y() >= dock->height() - m - dragBarHeight && local.y() < dock->height() - m) {
+						hit = HTCAPTION;
+					}
 
 					if (hit != 0) {
 						ReleaseCapture();
@@ -184,12 +203,12 @@ private:
 #endif
 } // namespace
 
-OBSDock::OBSDock(QWidget *parent) : QDockWidget(parent)
+OBSDock::OBSDock(QWidget *parent, bool browserDock_) : QDockWidget(parent), browserDock(browserDock_)
 {
 	InitFloatingDock();
 }
 
-OBSDock::OBSDock(const QString &title, QWidget *parent) : QDockWidget(title, parent)
+OBSDock::OBSDock(const QString &title, QWidget *parent, bool browserDock_) : QDockWidget(title, parent), browserDock(browserDock_)
 {
 	InitFloatingDock();
 }
@@ -252,7 +271,7 @@ void OBSDock::UpdateGlassAppearance()
 	}
 #endif
 
-	const bool isBrowserDock = inherits("BrowserDock");
+	const bool isBrowserDock = browserDock;
 	setContentsMargins(0, 0, 0, 0);
 	if (widget()) {
 		widget()->setContentsMargins(0, 0, 0, 0);
@@ -275,7 +294,7 @@ void OBSDock::paintEvent(QPaintEvent *event)
 {
 	const OBSTheme *theme = App() ? App()->GetTheme() : nullptr;
 	const bool isGlass = theme && theme->id.contains("Glass", Qt::CaseInsensitive);
-	if (isGlass && isFloating() && !inherits("BrowserDock")) {
+	if (isGlass && isFloating() && !browserDock) {
 		// Alpha=1 is visually transparent (no solid background) while keeping
 		// Windows hit-testing active so clicks never pass through to Desktop.
 		QPainter p(this);
@@ -355,7 +374,7 @@ bool OBSDock::StartDockResize(Qt::Edges edges, const QPoint &globalPos)
 
 void OBSDock::InstallDragFilters()
 {
-	if (filtersInstalled || inherits("BrowserDock")) {
+	if (filtersInstalled || browserDock) {
 		return;
 	}
 	filtersInstalled = true;
