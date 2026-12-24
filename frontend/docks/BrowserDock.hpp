@@ -14,11 +14,20 @@ private:
 	QString title;
 
 public:
-	inline BrowserDock() : OBSDock() { setAttribute(Qt::WA_NativeWindow); }
+	inline BrowserDock() : OBSDock()
+	{
+		setAttribute(Qt::WA_NativeWindow);
+		// OBSDock's constructor runs before BrowserDock is a fully constructed
+		// QObject type. Reapply theme attributes now that inherits("BrowserDock")
+		// is reliable, preventing Glass from enabling a translucent top-level
+		// window on a native CEF dock.
+		UpdateGlassAppearance();
+	}
 	inline BrowserDock(const QString &title_) : OBSDock(title_)
 	{
 		title = title_;
 		setAttribute(Qt::WA_NativeWindow);
+		UpdateGlassAppearance();
 	}
 
 	QScopedPointer<QCefWidget> cefWidget;
