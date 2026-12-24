@@ -149,11 +149,14 @@ QLabel,
 SourceTree,
 SourceTreeItem,
 VolumeControl,
-VolumeControl.volume-inactive,
+VolumeMeter,
+#hVolumeWidgets VolumeControl,
+#vVolumeWidgets VolumeControl,
 #previewDisabledWidget {
     background: transparent;
     background-color: transparent;
     border: none;
+    border-bottom: none;
     border-radius: 0px;
 }
 

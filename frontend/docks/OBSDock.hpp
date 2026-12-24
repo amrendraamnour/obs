@@ -22,6 +22,7 @@ public:
 	virtual bool eventFilter(QObject *watched, QEvent *event) override;
 
 protected:
+	void UpdateGlassAppearance();
 	virtual void contextMenuEvent(QContextMenuEvent *event) override;
 	virtual void paintEvent(QPaintEvent *event) override;
 	virtual void mouseDoubleClickEvent(QMouseEvent *event) override;
@@ -31,7 +32,6 @@ protected:
 
 private:
 	void InitFloatingDock();
-	void UpdateGlassAppearance();
 	void InstallDragFilters();
 	Qt::Edges ResizeEdgesAt(const QPoint &localPos) const;
 	void UpdateCursorForPos(const QPoint &localPos);
@@ -40,9 +40,13 @@ private:
 
 	bool dragging = false;
 	bool resizing = false;
+	bool rightPressed = false;
+	bool rightDragging = false;
 	bool filtersInstalled = false;
 	Qt::Edges resizeEdges;
 	QPoint dragOffset;
+	QPoint rightPressPos;
+	QPoint rightDockStart;
 	QPoint resizeStartPos;
 	QRect resizeStartGeom;
 	QWidget *emptyTitleBar = nullptr;

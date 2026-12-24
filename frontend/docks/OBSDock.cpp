@@ -211,7 +211,7 @@ void OBSDock::InitFloatingDock()
 	setFeatures(QDockWidget::DockWidgetClosable | QDockWidget::DockWidgetMovable |
 		    QDockWidget::DockWidgetFloatable);
 	setProperty("ecammFloatingDock", true);
-	setStyleSheet(QStringLiteral("OBSDock { border: none; background: transparent; }"));
+	setStyleSheet(QStringLiteral("OBSDock, OBSDock > QWidget, OBSDock QScrollArea, AudioMixer { border: none; }"));
 
 	UpdateGlassAppearance();
 	connect(App(), &OBSApp::StyleChanged, this, &OBSDock::UpdateGlassAppearance);
@@ -372,6 +372,16 @@ bool OBSDock::eventFilter(QObject *watched, QEvent *event)
 		if (event->type() == QEvent::MouseMove) {
 			QMouseEvent *me = static_cast<QMouseEvent *>(event);
 			const QPoint globalPos = me->globalPosition().toPoint();
+			if (rightPressed && (me->buttons() & Qt::RightButton)) {
+				const QPoint delta = globalPos - rightPressPos;
+				if (!rightDragging && delta.manhattanLength() > 5) {
+					rightDragging = true;
+				}
+				if (rightDragging) {
+					move(rightDockStart + delta);
+					return true;
+				}
+			}
 			if (resizing && (me->buttons() & Qt::LeftButton)) {
 				const QPoint delta = globalPos - resizeStartPos;
 				QRect g = resizeStartGeom;
@@ -393,7 +403,12 @@ bool OBSDock::eventFilter(QObject *watched, QEvent *event)
 			UpdateCursorForPos(mapFromGlobal(globalPos));
 		} else if (event->type() == QEvent::MouseButtonPress) {
 			QMouseEvent *me = static_cast<QMouseEvent *>(event);
-			if (me->button() == Qt::LeftButton) {
+			if (me->button() == Qt::RightButton) {
+				rightPressed = true;
+				rightDragging = false;
+				rightPressPos = me->globalPosition().toPoint();
+				rightDockStart = pos();
+			} else if (me->button() == Qt::LeftButton) {
 				const QPoint globalPos = me->globalPosition().toPoint();
 				Qt::Edges edges = ResizeEdgesAt(mapFromGlobal(globalPos));
 				if (edges && StartDockResize(edges, globalPos)) {
@@ -405,13 +420,22 @@ bool OBSDock::eventFilter(QObject *watched, QEvent *event)
 			if (me->button() == Qt::LeftButton && StartDockDrag(me->globalPosition().toPoint())) {
 				return true;
 			}
-		} else if ((dragging || resizing) && event->type() == QEvent::MouseButtonRelease) {
+		} else if (event->type() == QEvent::MouseButtonRelease) {
 			QMouseEvent *me = static_cast<QMouseEvent *>(event);
-			if (me->button() == Qt::LeftButton) {
+			if (rightPressed && me->button() == Qt::RightButton) {
+				const bool wasRightDragging = rightDragging;
+				rightPressed = false;
+				rightDragging = false;
+				if (wasRightDragging) {
+					return true;
+				}
+			} else if ((dragging || resizing) && me->button() == Qt::LeftButton) {
 				dragging = false;
 				resizing = false;
 				return true;
 			}
+		} else if (rightDragging && event->type() == QEvent::ContextMenu) {
+			return true;
 		}
 	}
 	return QDockWidget::eventFilter(watched, event);
@@ -419,6 +443,10 @@ bool OBSDock::eventFilter(QObject *watched, QEvent *event)
 
 void OBSDock::contextMenuEvent(QContextMenuEvent *event)
 {
+	if (rightDragging) {
+		event->accept();
+		return;
+	}
 	OBSBasic *main = OBSBasic::Get();
 	if (!main) {
 		QDockWidget::contextMenuEvent(event);
@@ -444,16 +472,23 @@ void OBSDock::mouseDoubleClickEvent(QMouseEvent *event)
 
 void OBSDock::mousePressEvent(QMouseEvent *event)
 {
-	if (event->button() == Qt::LeftButton && isFloating()) {
-		const QPoint globalPos = event->globalPosition().toPoint();
-		Qt::Edges edges = ResizeEdgesAt(event->position().toPoint());
-		if (edges && StartDockResize(edges, globalPos)) {
-			event->accept();
-			return;
-		}
-		if (StartDockDrag(globalPos)) {
-			event->accept();
-			return;
+	if (isFloating()) {
+		if (event->button() == Qt::RightButton) {
+			rightPressed = true;
+			rightDragging = false;
+			rightPressPos = event->globalPosition().toPoint();
+			rightDockStart = pos();
+		} else if (event->button() == Qt::LeftButton) {
+			const QPoint globalPos = event->globalPosition().toPoint();
+			Qt::Edges edges = ResizeEdgesAt(event->position().toPoint());
+			if (edges && StartDockResize(edges, globalPos)) {
+				event->accept();
+				return;
+			}
+			if (StartDockDrag(globalPos)) {
+				event->accept();
+				return;
+			}
 		}
 	}
 	QDockWidget::mousePressEvent(event);
@@ -462,6 +497,17 @@ void OBSDock::mousePressEvent(QMouseEvent *event)
 void OBSDock::mouseMoveEvent(QMouseEvent *event)
 {
 	const QPoint globalPos = event->globalPosition().toPoint();
+	if (rightPressed && (event->buttons() & Qt::RightButton) && isFloating()) {
+		const QPoint delta = globalPos - rightPressPos;
+		if (!rightDragging && delta.manhattanLength() > 5) {
+			rightDragging = true;
+		}
+		if (rightDragging) {
+			move(rightDockStart + delta);
+			event->accept();
+			return;
+		}
+	}
 	if (resizing && (event->buttons() & Qt::LeftButton) && isFloating()) {
 		const QPoint delta = globalPos - resizeStartPos;
 		QRect g = resizeStartGeom;
@@ -488,6 +534,15 @@ void OBSDock::mouseMoveEvent(QMouseEvent *event)
 
 void OBSDock::mouseReleaseEvent(QMouseEvent *event)
 {
+	if (rightPressed && event->button() == Qt::RightButton) {
+		const bool wasRightDragging = rightDragging;
+		rightPressed = false;
+		rightDragging = false;
+		if (wasRightDragging) {
+			event->accept();
+			return;
+		}
+	}
 	if ((dragging || resizing) && event->button() == Qt::LeftButton) {
 		dragging = false;
 		resizing = false;
@@ -533,5 +588,6 @@ void OBSDock::closeEvent(QCloseEvent *event)
 void OBSDock::showEvent(QShowEvent *event)
 {
 	QDockWidget::showEvent(event);
+	UpdateGlassAppearance();
 	InstallDragFilters();
 }
