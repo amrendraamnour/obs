@@ -155,10 +155,18 @@ public:
 					else if (b)
 						hit = HTBOTTOM;
 
+					// Browser/CEF child windows receive mouse input directly, so Qt's
+					// QWidget drag handlers never see these presses. Reserve a slim
+					// strip at the top for native caption dragging, while keeping the
+					// outer 8px available for resizing.
+					if (hit == 0 && local.y() <= 28) {
+						hit = HTCAPTION;
+					}
+
 					if (hit != 0) {
+						HWND dockHwnd = reinterpret_cast<HWND>(dock->winId());
 						ReleaseCapture();
-						SendMessage(reinterpret_cast<HWND>(dock->winId()), WM_NCLBUTTONDOWN, hit,
-							    MAKELPARAM(pt.x, pt.y));
+						SendMessage(dockHwnd, WM_NCLBUTTONDOWN, hit, MAKELPARAM(pt.x, pt.y));
 						if (result) {
 							*result = 0;
 						}
